@@ -40,11 +40,9 @@ export const EventView = ({ event }: { event: ApiMergedEvent }): JSX.Element => 
                         }}
                     />
                 </Properties>
-                {event.subevents?.map(
-                    (subEvent, idx): JSX.Element => (
-                        <SubEventView key={idx} subEvent={subEvent} />
-                    )
-                )}
+                {event.subevents?.map((subEvent, idx): JSX.Element => (
+                    <SubEventView key={idx} subEvent={subEvent} />
+                ))}
             </Body>
         </Card>
     );

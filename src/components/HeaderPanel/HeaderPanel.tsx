@@ -38,11 +38,9 @@ export const HeaderPanel = ({
     <StyledPanel>
         <StyledTitle>{title}</StyledTitle>
         <StyledPropertyList>
-            {properties.map(
-                (prop, index): JSX.Element => (
-                    <HeaderProperty key={index} {...prop} />
-                )
-            )}
+            {properties.map((prop, index): JSX.Element => (
+                <HeaderProperty key={index} {...prop} />
+            ))}
         </StyledPropertyList>
     </StyledPanel>
 );

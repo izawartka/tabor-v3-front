@@ -89,8 +89,7 @@ export interface ApiPaginatedResponseFirstPage<
 }
 
 export type ApiPaginatedResponse<ItemT, MetaT> =
-    | ApiPaginatedResponseFirstPage<ItemT, MetaT>
-    | ApiPaginatedResponseEveryPage<ItemT>;
+    ApiPaginatedResponseFirstPage<ItemT, MetaT> | ApiPaginatedResponseEveryPage<ItemT>;
 
 export interface ApiEventListInfo {
     event_count: number;
@@ -104,8 +103,7 @@ export type ApiEventListFirstPageResponse<MetaT extends ApiEventListResponseMeta
     ApiPaginatedResponseFirstPage<ApiMergedEvent, MetaT>;
 export type ApiEventListEveryPageResponse = ApiPaginatedResponseEveryPage<ApiMergedEvent>;
 export type ApiEventListResponse<MetaT extends ApiEventListResponseMeta> =
-    | ApiEventListFirstPageResponse<MetaT>
-    | ApiEventListEveryPageResponse;
+    ApiEventListFirstPageResponse<MetaT> | ApiEventListEveryPageResponse;
 
 export interface ApiTypeInfo {
     id: string;

@@ -7,10 +7,8 @@ const Wrap = styled.section``;
 
 export const EventList = ({ events }: { events: ApiMergedEvent[] }): JSX.Element => (
     <Wrap>
-        {events.map(
-            (event, index): JSX.Element => (
-                <EventView key={index} event={event} />
-            )
-        )}
+        {events.map((event, index): JSX.Element => (
+            <EventView key={index} event={event} />
+        ))}
     </Wrap>
 );
