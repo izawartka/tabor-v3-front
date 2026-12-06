@@ -18,7 +18,12 @@ describe('useSearchQuery', (): void => {
         vi.clearAllMocks();
     });
 
-    it('normalizes query values before writing them to the URL', (): void => {
+    afterEach((): void => {
+        vi.useRealTimers();
+    });
+
+    it('updates the query immediately and debounces URL writes', async (): Promise<void> => {
+        vi.useFakeTimers();
         const setUrlQuery = vi.fn();
         vi.mocked(useUrlQueryParam).mockReturnValue([USE_SEARCH_QUERY_CURRENT_VALUE, setUrlQuery]);
 
@@ -28,13 +33,47 @@ describe('useSearchQuery', (): void => {
             result.current.setQuery(USE_SEARCH_QUERY_NEXT_VALUE);
         });
 
+        expect(result.current.query).toBe(USE_SEARCH_QUERY_NEXT_VALUE);
+        expect(setUrlQuery).not.toHaveBeenCalled();
+
+        await act(async (): Promise<void> => {
+            await vi.advanceTimersByTimeAsync(150);
+        });
+
         expect(setUrlQuery).toHaveBeenCalledWith(USE_SEARCH_QUERY_NEXT_VALUE, {
             replace: true,
             normalizeValue: normalizeSearchQuery
         });
     });
 
-    it('pushes history when search state changes between empty and non-empty', (): void => {
+    it('writes only the latest query when input changes rapidly', async (): Promise<void> => {
+        vi.useFakeTimers();
+        const setUrlQuery = vi.fn();
+        vi.mocked(useUrlQueryParam).mockReturnValue(['', setUrlQuery]);
+
+        const { result } = renderHook(() => useSearchQuery());
+
+        act((): void => {
+            result.current.setQuery('ET');
+            result.current.setQuery('ET2');
+            result.current.setQuery('ET22');
+        });
+
+        expect(result.current.query).toBe('ET22');
+
+        await act(async (): Promise<void> => {
+            await vi.advanceTimersByTimeAsync(150);
+        });
+
+        expect(setUrlQuery).toHaveBeenCalledTimes(1);
+        expect(setUrlQuery).toHaveBeenCalledWith('ET22', {
+            replace: false,
+            normalizeValue: normalizeSearchQuery
+        });
+    });
+
+    it('pushes history when search state changes between empty and non-empty', async (): Promise<void> => {
+        vi.useFakeTimers();
         const setUrlQuery = vi.fn();
         vi.mocked(useUrlQueryParam).mockReturnValue(['', setUrlQuery]);
 
@@ -44,13 +83,18 @@ describe('useSearchQuery', (): void => {
             result.current.setQuery(USE_SEARCH_QUERY_PUSH_VALUE);
         });
 
+        await act(async (): Promise<void> => {
+            await vi.advanceTimersByTimeAsync(150);
+        });
+
         expect(setUrlQuery).toHaveBeenCalledWith(USE_SEARCH_QUERY_PUSH_VALUE, {
             replace: false,
             normalizeValue: normalizeSearchQuery
         });
     });
 
-    it('supports custom query param key', (): void => {
+    it('supports custom query param key', async (): Promise<void> => {
+        vi.useFakeTimers();
         const setUrlQuery = vi.fn();
         vi.mocked(useUrlQueryParam).mockReturnValue(['value', setUrlQuery]);
 
@@ -60,6 +104,10 @@ describe('useSearchQuery', (): void => {
 
         act((): void => {
             result.current.setQuery('next');
+        });
+
+        await act(async (): Promise<void> => {
+            await vi.advanceTimersByTimeAsync(150);
         });
 
         expect(setUrlQuery).toHaveBeenCalled();

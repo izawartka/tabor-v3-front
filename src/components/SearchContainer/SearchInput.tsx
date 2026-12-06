@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import type { JSX } from 'react';
 import styled from 'styled-components';
 
@@ -24,21 +23,13 @@ interface SearchInputProps {
 }
 
 export const SearchInput = ({ query, onChange, placeholder }: SearchInputProps): JSX.Element => {
-    const [localQuery, setLocalQuery] = useState<string>(query);
-
-    useEffect((): void => {
-        setLocalQuery(query);
-    }, [query]);
-
     return (
         <SearchWrap>
             <StyledSearchInput
                 type="search"
-                value={localQuery}
+                value={query}
                 onChange={event => {
-                    const nextQuery = event.target.value;
-                    setLocalQuery(nextQuery);
-                    onChange(nextQuery);
+                    onChange(event.target.value);
                 }}
                 placeholder={placeholder}
                 aria-label={SEARCH_INPUT_ARIA_LABEL}

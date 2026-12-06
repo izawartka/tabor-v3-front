@@ -55,12 +55,11 @@ describe('usePaginatedData', (): void => {
             }
         );
 
-        const { result } = renderHook(
-            (): UsePaginatedDataResult<TestItem, TestMeta> =>
-                usePaginatedData<TestItem, TestMeta>({
-                    enabled: true,
-                    loader
-                })
+        const { result } = renderHook((): UsePaginatedDataResult<TestItem, TestMeta> =>
+            usePaginatedData<TestItem, TestMeta>({
+                enabled: true,
+                loader
+            })
         );
 
         await waitFor((): void => {
@@ -133,13 +132,12 @@ describe('usePaginatedData', (): void => {
 
         const isPageCached = vi.fn((page: number): boolean => page === 1);
 
-        const { result } = renderHook(
-            (): UsePaginatedDataResult<TestItem, TestMeta> =>
-                usePaginatedData<TestItem, TestMeta>({
-                    enabled: true,
-                    loader,
-                    isPageCached
-                })
+        const { result } = renderHook((): UsePaginatedDataResult<TestItem, TestMeta> =>
+            usePaginatedData<TestItem, TestMeta>({
+                enabled: true,
+                loader,
+                isPageCached
+            })
         );
 
         await waitFor((): void => {
@@ -153,5 +151,36 @@ describe('usePaginatedData', (): void => {
         expect(isPageCached).toHaveBeenCalledWith(2);
         expect(result.current.items).toEqual([{ id: 'p0' }, { id: 'p1' }]);
         expect(result.current.hasMore).toBe(true);
+    });
+
+    it('hides loaded data while disabled', async (): Promise<void> => {
+        const loader = vi.fn().mockResolvedValue({
+            items: [{ id: 'p0' }],
+            meta: { title: 'meta' },
+            pagination_info: { page_count: 2 }
+        });
+
+        const { result, rerender } = renderHook(
+            ({ enabled }) =>
+                usePaginatedData<TestItem, TestMeta>({
+                    enabled,
+                    loader
+                }),
+            { initialProps: { enabled: true } }
+        );
+
+        await waitFor((): void => {
+            expect(result.current.items).toEqual([{ id: 'p0' }]);
+        });
+
+        rerender({ enabled: false });
+
+        expect(result.current.meta).toBeNull();
+        expect(result.current.items).toEqual([]);
+        expect(result.current.hasMore).toBe(false);
+        expect(result.current.isInitialLoading).toBe(false);
+        expect(result.current.isLoadingMore).toBe(false);
+        expect(result.current.initialError).toBeNull();
+        expect(result.current.loadingMoreError).toBeNull();
     });
 });
