@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import {
     PROGRESSIVE_PHOTO_EMPTY_TEXT,
     PROGRESSIVE_PHOTO_ERROR_TEXT,
@@ -103,6 +103,68 @@ describe('ProgressivePhoto', (): void => {
 
             expect(screen.queryAllByRole('img')).toHaveLength(1);
             expect(screen.getByText(PROGRESSIVE_PHOTO_ERROR_TEXT)).toBeInTheDocument();
+        });
+
+        it('rechecks thumbnail dimensions after resizing and disconnects the observer', (): void => {
+            let resizeCallback: ResizeObserverCallback | undefined;
+            const disconnect = vi.fn();
+            const originalResizeObserver = Object.getOwnPropertyDescriptor(
+                globalThis,
+                'ResizeObserver'
+            );
+
+            Object.defineProperty(globalThis, 'ResizeObserver', {
+                configurable: true,
+                writable: true,
+                value: class {
+                    constructor(callback: ResizeObserverCallback) {
+                        resizeCallback = callback;
+                    }
+
+                    observe = vi.fn();
+                    disconnect = disconnect;
+                }
+            });
+
+            try {
+                const { unmount } = renderWithTheme(<ProgressivePhoto photoId="p1" alt="test" />);
+                const thumbnail = screen.getByRole('img');
+                let renderedWidth = 100;
+
+                Object.defineProperty(thumbnail, 'naturalWidth', {
+                    configurable: true,
+                    value: 100
+                });
+                Object.defineProperty(thumbnail, 'naturalHeight', {
+                    configurable: true,
+                    value: 100
+                });
+                vi.spyOn(thumbnail, 'getBoundingClientRect').mockImplementation(
+                    (): DOMRect =>
+                        ({
+                            width: renderedWidth,
+                            height: 100
+                        }) as DOMRect
+                );
+
+                fireEvent.load(thumbnail);
+                expect(screen.getAllByRole('img')).toHaveLength(1);
+                expect(resizeCallback).toBeDefined();
+
+                renderedWidth = 200;
+                act((): void => resizeCallback?.([], {} as ResizeObserver));
+
+                expect(screen.getAllByRole('img')).toHaveLength(2);
+
+                unmount();
+                expect(disconnect).toHaveBeenCalledOnce();
+            } finally {
+                if (originalResizeObserver) {
+                    Object.defineProperty(globalThis, 'ResizeObserver', originalResizeObserver);
+                } else {
+                    Reflect.deleteProperty(globalThis, 'ResizeObserver');
+                }
+            }
         });
     });
 

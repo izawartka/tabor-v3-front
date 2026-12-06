@@ -28,6 +28,8 @@ const Layer = styled.img<{ $visible: boolean }>`
     object-fit: cover;
     opacity: ${({ $visible }): 0 | 1 => ($visible ? 1 : 0)};
     transition: opacity 0.25s ease;
+    overflow-clip-margin: unset;
+    overflow: visible;
 `;
 
 const Fallback = styled.div`
@@ -75,6 +77,7 @@ export const ProgressivePhoto = ({
             }
 
             const renderedWidth = element.getBoundingClientRect().width;
+            const renderedHeight = element.getBoundingClientRect().height;
             const { naturalWidth, naturalHeight } = element;
 
             if (naturalWidth <= 0 || naturalHeight <= 0) {
@@ -82,7 +85,11 @@ export const ProgressivePhoto = ({
                 return;
             }
 
-            setShouldLoadFull(renderedWidth > naturalWidth * PROGRESSIVE_PHOTO_LOAD_FULL_THRESHOLD);
+            const shouldLoadFull =
+                renderedWidth > naturalWidth * PROGRESSIVE_PHOTO_LOAD_FULL_THRESHOLD ||
+                renderedHeight > naturalHeight * PROGRESSIVE_PHOTO_LOAD_FULL_THRESHOLD;
+
+            setShouldLoadFull(shouldLoadFull);
         },
         [forceFull]
     );
@@ -104,6 +111,31 @@ export const ProgressivePhoto = ({
         evaluateThumbDimensions(element);
     }, [thumbSrc, thumbLoaded, thumbError, evaluateThumbDimensions]);
 
+    useEffect((): (() => void) | undefined => {
+        if (!thumbLoaded || thumbError) {
+            return undefined;
+        }
+
+        const element = thumbRef.current;
+        if (!element) {
+            return undefined;
+        }
+
+        const reevaluateDimensions = (): void => evaluateThumbDimensions(element);
+        const resizeObserver =
+            typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reevaluateDimensions);
+
+        resizeObserver?.observe(element);
+        window.addEventListener('resize', reevaluateDimensions);
+        window.visualViewport?.addEventListener('resize', reevaluateDimensions);
+
+        return (): void => {
+            resizeObserver?.disconnect();
+            window.removeEventListener('resize', reevaluateDimensions);
+            window.visualViewport?.removeEventListener('resize', reevaluateDimensions);
+        };
+    }, [thumbLoaded, thumbError, evaluateThumbDimensions]);
+
     if (thumbSrc === null) {
         return (
             <Wrapper>
@@ -123,7 +155,7 @@ export const ProgressivePhoto = ({
                 onLoad={handleThumbLoad}
                 onError={(): void => setThumbError(true)}
             />
-            {thumbLoaded && shouldLoadFull && !fullError && fullSrc !== null ? (
+            {thumbLoaded && (shouldLoadFull || fullLoaded) && !fullError && fullSrc !== null ? (
                 <Layer
                     src={fullSrc}
                     alt={alt}
